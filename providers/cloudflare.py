@@ -1,4 +1,5 @@
-import CloudFlare, logging
+import cloudflare
+import logging
 
 from domain import Domain
 
@@ -14,15 +15,13 @@ def get_records(client, zone_id):
 
         # request the DNS records from that zone
         try:
-            raw_results = client.zones.dns_records.get(
-                zone_id, params={"page": page_number}
-            )
-        except CloudFlare.exceptions.CloudFlareAPIError as e:
+            raw_results = client.dns.records.list(zone_id=zone_id, page=page_number)
+        except cloudflare.APIError as e:
             exit(f"/zones/dns_records.get api call failed {e}")
 
-        records.extend(raw_results["result"])
+        records.extend(r.model_dump() for r in raw_results.result)
 
-        total_pages = raw_results["result_info"]["total_pages"]
+        total_pages = raw_results.result_info.total_pages
         if page_number == total_pages:
             break
 
@@ -59,15 +58,15 @@ def get_zones(client):
     while True:
         page_number += 1
         try:
-            raw_results = client.zones.get(params={"page": page_number})
-        except CloudFlare.exceptions.CloudFlareAPIError as e:
+            raw_results = client.zones.list(page=page_number)
+        except cloudflare.APIError as e:
             exit(f"/zones.get api call failed {e}")
         except Exception as e:
             exit(f"/zones.get api call failed {e}")
 
-        zones.extend(raw_results["result"])
+        zones.extend(z.model_dump() for z in raw_results.result)
 
-        total_pages = raw_results["result_info"]["total_pages"]
+        total_pages = raw_results.result_info.total_pages
         if page_number == total_pages:
             break
 
@@ -82,7 +81,7 @@ def get_zones(client):
 def fetch_domains(cloudflare_token, **args):
     domains = []
 
-    client = CloudFlare.CloudFlare(token=cloudflare_token, raw=True)
+    client = cloudflare.Cloudflare(api_token=cloudflare_token)
     zones = get_zones(client)
     for zone in zones:
         records = get_records(client, zone["id"])
