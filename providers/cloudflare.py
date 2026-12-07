@@ -1,4 +1,5 @@
-import CloudFlare, logging
+import cloudflare
+import logging
 
 from domain import Domain
 
@@ -6,27 +7,12 @@ description = "Scan multiple domains by fetching them from Cloudflare"
 
 
 def get_records(client, zone_id):
-    records = []
-
-    page_number = 0
-    while True:
-        page_number += 1
-
-        # request the DNS records from that zone
-        try:
-            raw_results = client.zones.dns_records.get(
-                zone_id, params={"page": page_number}
-            )
-        except CloudFlare.exceptions.CloudFlareAPIError as e:
-            exit(f"/zones/dns_records.get api call failed {e}")
-
-        records.extend(raw_results["result"])
-
-        total_pages = raw_results["result_info"]["total_pages"]
-        if page_number == total_pages:
-            break
-
-    return records
+    try:
+        return [
+            r.to_dict() for r in client.dns.records.list(zone_id=zone_id)
+        ]
+    except cloudflare.APIError as e:
+        exit(f"/zones/dns_records.get api call failed {e}")
 
 
 def convert_records_to_domains(records):
@@ -53,25 +39,14 @@ def convert_records_to_domains(records):
 
 
 def get_zones(client):
-    zones = []
+    try:
+        zones = [z.to_dict() for z in client.zones.list()]
+    except cloudflare.APIError as e:
+        exit(f"/zones.get api call failed {e}")
+    except Exception as e:
+        exit(f"/zones.get api call failed {e}")
 
-    page_number = 0
-    while True:
-        page_number += 1
-        try:
-            raw_results = client.zones.get(params={"page": page_number})
-        except CloudFlare.exceptions.CloudFlareAPIError as e:
-            exit(f"/zones.get api call failed {e}")
-        except Exception as e:
-            exit(f"/zones.get api call failed {e}")
-
-        zones.extend(raw_results["result"])
-
-        total_pages = raw_results["result_info"]["total_pages"]
-        if page_number == total_pages:
-            break
-
-    logging.info(f"Got {len(zones)} zones ({total_pages} pages) from cloudflare")
+    logging.info(f"Got {len(zones)} zones from cloudflare")
 
     if len(zones) == 0:
         return []
@@ -82,7 +57,7 @@ def get_zones(client):
 def fetch_domains(cloudflare_token, **args):
     domains = []
 
-    client = CloudFlare.CloudFlare(token=cloudflare_token, raw=True)
+    client = cloudflare.Cloudflare(api_token=cloudflare_token)
     zones = get_zones(client)
     for zone in zones:
         records = get_records(client, zone["id"])
