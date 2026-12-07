@@ -50,7 +50,7 @@ To run DNS Reaper, you can use the docker image or run it with Python 3.11.
 
 ### Run it locally
 > [!IMPORTANT]
-> The minimum version of Python that dnsReaper supports is 3.9, but 3.11 is recommended. We attempt to maintain support for stable versions of Python that are not end-of-life.
+> The minimum version of Python that dnsReaper supports is 3.10, but 3.11 is recommended. We attempt to maintain support for stable versions of Python that are not end-of-life.
 We will not provide support or accept pull requests for issues that affect end-of-life versions of Python. See [Status of Python versions](https://devguide.python.org/versions/) for more information.
 
 When running locally, we recommend using a virtual environment (venv) to avoid dependency conflicts.
